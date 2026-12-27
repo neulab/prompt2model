@@ -267,8 +267,8 @@ def count_tokens_from_string(string: str, encoding_name: str = "cl100k_base") ->
         The number of tokens in the string.
     """
     encoding = tiktoken.get_encoding(encoding_name)
-    num_tokens = len(encoding.encode(string))
-    return num_tokens
+    # A prompt can quote special token spellings as ordinary text.
+    return len(encoding.encode_ordinary(string))
 
 
 # This is the default API agent that is used everywhere if a different agent is not
