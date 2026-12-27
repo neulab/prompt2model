@@ -122,3 +122,19 @@ def test_retrieve_objects():
         sorted_results = sorted(results, key=lambda x: x[1], reverse=True)
         assert sorted_results[0][0] == first_retrieved_document
     gc.collect()
+
+
+@pytest.mark.parametrize("size,depth", [(0, 3), (2, 5), (3, 3), (3, 1)])
+def test_retrieve_objects_respects_index_size(tmp_path, size, depth):
+    """Ignore missing neighbors and preserve real scores and lookup order."""
+    vectors = np.eye(3, dtype=np.float32)[:size]
+    lookup = [2, 0, 1][:size]
+    names = ["a", "b", "c"]
+    query = np.array([[-2, 4, 1]], dtype=np.float32)
+    path = tmp_path / "index.pkl"
+    with path.open("wb") as index:
+        pickle.dump((vectors, lookup), index)
+
+    scores = vectors @ query[0]
+    expected = [(names[lookup[i]], scores[i]) for i in (-scores).argsort()[:depth]]
+    assert retrieve_objects(query, str(path), names, depth) == expected
