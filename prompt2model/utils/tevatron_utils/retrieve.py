@@ -18,7 +18,7 @@ def retrieve_objects(
     Args:
         query vector: Vector representation of query.
         encoded_datasets_path: Path to file containing encoded dataset index.
-        depth: Number of documents to return.
+        depth: Maximum number of documents to return.
 
     Returns:
         Ranked list of object names and their inner product similarity to the query.
@@ -30,6 +30,12 @@ def retrieve_objects(
 
     with open(encoded_datasets_path, "rb") as f:
         passage_reps, passage_lookup = pickle.load(f)
+    # FAISS pads oversized searches with -1. Indexing passage_lookup with
+    # that sentinel would return the last document again with a bogus score.
+    depth = min(depth, len(passage_reps))
+    if depth == 0:
+        return []
+
     retriever = BaseFaissIPRetriever(passage_reps)
     retriever.add(passage_reps)
 
